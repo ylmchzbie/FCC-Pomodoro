@@ -40,16 +40,26 @@ function App() {
         if (audio) {
           audio.play();
         }
+        // If currently on Break, switch to Session using the latest sessionTime
+        if (prevState.timeType === "Break") {
+          return {
+            ...prevState,
+            timerRunning: true,
+            time: sessionTime,
+            timeType: "Session",
+          };
+        }
+        // If currently on Session, switch to Break using the latest breakTime
         return {
           ...prevState,
-          timeRunning: false,
-          time: prevState.timeType === "Session" ? breakTime : defaultSessionTime,
-          timeType: prevState.timeType === "Session" ? "Break" : "Session",
+          timerRunning: true,
+          time: breakTime,
+          timeType: "Break",
         };
       }
       return { ...prevState, time: prevState.time - 1 };
     });
-  }, [breakTime]);
+  }, [breakTime, sessionTime]);
 
   const reset = useCallback(() => {
     setBreakTime(defaultBreakTime);
@@ -82,14 +92,29 @@ function App() {
     }
   }, []);
 
+  const changeBreakTime = (time: number) => {
+    if (displayState.timerRunning) return;
+    setBreakTime(time);
+  };
+
+  const changeSessionTime = (time: number) => {
+    if (displayState.timerRunning) return;
+    setSessionTime(time);
+    setDisplayState({
+      time: time,
+      timeType: "Session",
+      timerRunning: false,
+    });
+  };
+
   return (
-    <div className="clock">
-      <div className="setters">
+    <div className="clock flex-wrap gap-15">
+      <div className="setters inline-flex gap-15">
         <div className="break">
           <h4 id='break-label'>Break Length</h4>
           <TimeSetter 
             time={breakTime}
-            setTime={setBreakTime}
+            setTime={changeBreakTime}
             min={min}
             max={max}
             interval={interval}
@@ -100,7 +125,7 @@ function App() {
           <h4 id='session-label'>Session Length</h4>
           <TimeSetter 
             time={sessionTime}
-            setTime={setSessionTime}
+            setTime={changeSessionTime}
             min={min}
             max={max}
             interval={interval}
